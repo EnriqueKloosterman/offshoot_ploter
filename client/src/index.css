@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/*
+  Tokens semánticos del sistema de diseño.
+  Reglas: accent = acción primaria/focus · red = peligro · amber = warning · sky = info/links.
+  Superficies: surface = fondo base app · surface-raised = paneles/modales elevados.
+*/
+@theme {
+  --color-accent: #10b981; /* emerald-500 */
+  --color-accent-strong: #059669; /* emerald-600 */
+  --color-accent-deep: #064e3b; /* emerald-900 */
+  --color-surface: #0f172a; /* slate-900 */
+  --color-surface-raised: #1e293b; /* slate-800 */
+
+  --animate-fade-zoom-in: fade-zoom-in 0.2s ease-out;
+  --animate-slide-in-right: slide-in-right 0.25s ease-out;
+  --animate-slide-in-top: slide-in-top 0.15s ease-out;
+
+  @keyframes fade-zoom-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  @keyframes slide-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes slide-in-top {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Etiqueta uppercase estándar para headers de sección (uso: class="label" + text-* si hace falta otro color) */
+@utility label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+@layer base {
+  button:focus-visible,
+  a:focus-visible,
+  [role='button']:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/*
+  Estilos globales básicos.
+  Las personalizaciones irán aquí y en la configuración de la librería
+*/
+
+body {
+  margin: 0;
+  font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #0f172a; /* Slate 900 base */
+  color: #e2e8f0;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* React Flow custom basics if needed later */
+.react-flow__node {
+  border-radius: 8px;
+}
+
+/* React Flow Controls Override (Dark Theme Premium) */
+.react-flow__controls {
+  background-color: #1e293b !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.3), 0 4px 6px -4px rgb(0 0 0 / 0.3) !important;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background-color: transparent !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  fill: #64748b !important; /* slate-500 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.2s ease;
+}
+
+.react-flow__controls-button:hover {
+  background-color: rgba(56, 189, 248, 0.1) !important; /* light blue hint */
+  fill: #38bdf8 !important; /* text-sky-400 */
+}
+
+/* Scrollbar global styling for glassmorphism */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.2);
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+/* Ink Studio: aparición suave de párrafos nuevos en el reproductor */
+@keyframes inkFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ink-fade-in {
+  animation: inkFadeIn 180ms ease-out;
+}
