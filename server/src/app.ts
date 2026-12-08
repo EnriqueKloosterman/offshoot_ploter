@@ -73,7 +73,15 @@ app.use('/api/snapshots', snapshotRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/export', exportRoutes);
 app.use('/api/ai', aiRoutes);
-app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
+app.use('/uploads', express.static(path.resolve(__dirname, '../uploads'), {
+  setHeaders: (res, filePath) => {
+    // SVG subidos antes de prohibirlos: se sirven inertes (sin scripts) si se abren directamente.
+    if (path.extname(filePath).toLowerCase() === '.svg') {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+      res.setHeader('Content-Disposition', 'attachment');
+    }
+  },
+}));
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', message: 'PlotWeaver API running.' });

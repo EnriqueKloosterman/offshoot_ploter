@@ -3,7 +3,7 @@
 Origen: revisión de código del 2026-12-08. Los puntos 1 a 3 de seguridad (`resetLink`, seed por defecto, `JWT_SECRET`) ya están resueltos y con tests.
 
 ## Seguridad
-- [ ] **Subida de SVG sin sanitizar** (`server/src/routes/uploadRoutes.ts`). Quitar SVG de la lista permitida o sanitizarlo. Validar también el contenido real del archivo, no solo la extensión.
+- [x] **Subida de SVG sin sanitizar.** Hecho: SVG prohibido, verificación de firma de imagen (`verifyImageContent`) y SVG antiguos servidos sin scripts. Pendiente de commit.
 - [ ] **Auth sin validación Zod ni rate limit propio.** Aplicar a `register`, `login`, `forgot-password` y `reset-password`, con un límite más estricto para login. Exigir un mínimo de contraseña también en `register`.
 - [ ] **Token de reset guardado en claro.** Guardar su hash en la base de datos.
 - [ ] **Token JWT en `localStorage`.** Valorar cookie httpOnly (opcional, más esfuerzo).
@@ -26,11 +26,29 @@ Origen: revisión de código del 2026-12-08. Los puntos 1 a 3 de seguridad (`res
 - [ ] **Quitar `.agents/skills/` del repo.** Hay cientos de archivos duplicados en la raíz y en `client/`. Añadirlos al `.gitignore`.
 - [ ] **Dividir archivos grandes.** `InkStudioView.tsx` (774 líneas) y `CanvasArea.tsx` (640) pueden separarse en hooks y subcomponentes.
 
-## Estado del repositorio
-- Hay cambios sin commit: `server/` (auth, `app.ts`, seed, `.env.example`, tests nuevos) y `.gitignore`.
+## Funcionalidades nuevas
+Ordenadas por prioridad sugerida. Antes de empezar cada una, comprobar qué cubren ya `StoryBibleView` y `StoryFlowView`.
 
-## Orden sugerido
-1. SVG
-2. Rate limit y validación de auth
-3. IDs
-4. Concurrencia del PUT
+- [ ] **1. Plantillas de estructura (opcionales).** Tres actos, viaje del héroe, Save the Cat, etc. Al crear un proyecto el autor elige: **proyecto en blanco** (opción por defecto) o una plantilla que precarga capítulos y beats. Nunca se impone. Valorar también aplicarla a un proyecto ya existente, sin pisar su contenido.
+- [ ] **2. Estado y progreso de la escritura.** Estado por escena o capítulo (idea, borrador, revisado, final) con colores en el lienzo y en el esquema. Objetivos de palabras por capítulo y contador diario con racha.
+- [ ] **3. Comparar snapshots.** Diff entre dos versiones, o entre una versión y el estado actual, antes de restaurar.
+- [ ] **4. Matriz personajes × capítulos.** Vista de quién aparece dónde, a partir de `characterTags`. Detecta personajes que desaparecen y muestra el arco de cada uno.
+- [ ] **5. Búsqueda y reemplazo global.** En manuscrito, notas y Ink. La búsqueda actual solo atenúa nodos en el lienzo.
+- [ ] **6. Mundo y lugares.** Fichas de localizaciones, objetos y facciones, enlazables a escenas como los personajes.
+- [ ] **7. Línea temporal en tiempo de la historia.** Fechas internas y vista por época, independiente del orden de los capítulos (flashbacks, varias líneas).
+- [ ] **8. IA más contextual.** Continuar o reescribir un párrafo desde el editor, con el tono de cada personaje. Respuestas en streaming. Revisión de continuidad apoyada en fichas de personajes y lugares.
+- [ ] **9. Validación de la historia interactiva (Ink).** Ramas inalcanzables, finales sin salida y variables nunca usadas. El compilador solo detecta errores de sintaxis.
+- [ ] **10. Importar manuscritos.** Markdown, DOCX y Fountain, para completar el ciclo con la exportación.
+
+### Ideas a más largo plazo
+- [ ] Compartir en solo lectura con enlace para beta-lectores, con comentarios por capítulo.
+- [ ] Modo concentración en el editor (máquina de escribir, ocultar paneles).
+- [ ] Tablero de referencias: imágenes y notas sueltas por proyecto.
+
+## Estado del repositorio
+- Hay cambios sin commit: arreglo del SVG en las subidas (`server/` y `client/`, con su test) y este archivo.
+
+## Orden sugerido (técnico)
+1. Rate limit y validación de auth
+2. IDs
+3. Concurrencia del PUT

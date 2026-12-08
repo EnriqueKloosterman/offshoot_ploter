@@ -124,7 +124,7 @@ const CanvasBgModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".png,.jpg,.jpeg,.gif,.webp,.svg"
+              accept=".png,.jpg,.jpeg,.gif,.webp"
               className="hidden"
               onChange={handleFileChange}
             />

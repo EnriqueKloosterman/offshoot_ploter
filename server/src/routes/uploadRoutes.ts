@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { uploadImage } from '../controllers/uploadController.js';
 import { authMiddleware } from '../middleware/auth.js';
+import { verifyImageContent } from '../middleware/verifyImageContent.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const UPLOADS_DIR = path.resolve(__dirname, '../../uploads');
@@ -25,7 +26,7 @@ const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    const allowed = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'];
+    const allowed = ['.png', '.jpg', '.jpeg', '.gif', '.webp'] // sin SVG: puede contener scripts (XSS);
     const ext = path.extname(file.originalname).toLowerCase();
     if (allowed.includes(ext)) {
       cb(null, true);
@@ -37,6 +38,6 @@ const upload = multer({
 
 const router: express.Router = express.Router();
 
-router.post('/', authMiddleware, upload.single('image'), uploadImage);
+router.post('/', authMiddleware, upload.single('image'), verifyImageContent, uploadImage);
 
 export default router;

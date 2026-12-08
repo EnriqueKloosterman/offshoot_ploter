@@ -136,7 +136,7 @@ const PlotNodeModal: React.FC<Props> = ({ isOpen, onClose, node, onSave, onDupli
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/png,image/jpeg,image/jpg,image/gif,image/webp,image/svg+xml"
+                  accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
                   className="hidden"
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
