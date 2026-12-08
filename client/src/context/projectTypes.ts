@@ -7,12 +7,15 @@ export interface ICharacter {
   psychology?: string;
   backstory?: string;
   stats?: string;
+  graphPosition?: { x: number; y: number };
 }
 
 export interface ICharacterRelation {
   id: string;
   sourceId: string;
   targetId: string;
+  sourceHandle?: string;
+  targetHandle?: string;
   type: 'familia' | 'romance' | 'enemistad' | 'aliado' | 'mentor';
   label?: string;
   description?: string;

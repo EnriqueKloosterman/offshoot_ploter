@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ReactFlow, useNodesState, useEdgesState, MarkerType, Background, BackgroundVariant } from '@xyflow/react';
-import type { Node, Edge } from '@xyflow/react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ReactFlow, useNodesState, useEdgesState, MarkerType, Background, BackgroundVariant, ConnectionMode } from '@xyflow/react';
+import type { Node, Edge, Connection } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useTranslation } from 'react-i18next';
 import { Users } from 'lucide-react';
@@ -28,77 +28,137 @@ const RELATION_LABELS: Record<string, string> = {
   mentor: 'Mentor',
 };
 
+type Point = { x: number; y: number };
+
+const defaultPosition = (idx: number, total: number): Point => {
+  const cols = Math.ceil(Math.sqrt(total));
+  return { x: 120 + (idx % cols) * 180, y: 80 + Math.floor(idx / cols) * 140 };
+};
+
+// Elige los polos más cercanos según la posición relativa de ambos nodos.
+const autoHandles = (from: Point, to: Point): { sourceHandle: string; targetHandle: string } => {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    return dx >= 0 ? { sourceHandle: 'right', targetHandle: 'left' } : { sourceHandle: 'left', targetHandle: 'right' };
+  }
+  return dy >= 0 ? { sourceHandle: 'bottom', targetHandle: 'top' } : { sourceHandle: 'top', targetHandle: 'bottom' };
+};
+
 const CharacterGraphView: React.FC = () => {
   const { t } = useTranslation();
-  const { project, addRelation, updateRelation, removeRelation } = useProject();
+  const { project, addRelation, updateRelation, removeRelation, updateCharacter } = useProject();
   const { characters, characterRelations } = project;
   const [editingRelation, setEditingRelation] = useState<ICharacterRelation | null>(null);
   const [showRelationModal, setShowRelationModal] = useState(false);
-  const initializedRef = useRef(false);
+  const [modalKey, setModalKey] = useState(0);
+  const [pendingConnection, setPendingConnection] = useState<Connection | null>(null);
 
-  const initialNodes: Node[] = useMemo(() => {
-    const cols = Math.ceil(Math.sqrt(characters.length));
-    return characters.map((ch, idx) => ({
+  // Posición guardada en el personaje; si no hay (personaje nuevo), se usa una cuadrícula.
+  const positions = useMemo(() => {
+    const map = new Map<string, Point>();
+    characters.forEach((ch, idx) => {
+      const gp = ch.graphPosition;
+      map.set(ch.id, gp && typeof gp.x === 'number' && typeof gp.y === 'number'
+        ? { x: gp.x, y: gp.y }
+        : defaultPosition(idx, characters.length));
+    });
+    return map;
+  }, [characters]);
+
+  const initialNodes: Node[] = useMemo(() => (
+    characters.map((ch) => ({
       id: ch.id,
       type: 'characterNode',
-      position: { x: 120 + (idx % cols) * 180, y: 80 + Math.floor(idx / cols) * 140 },
+      position: positions.get(ch.id)!,
+      deletable: false,
       data: {
         label: ch.name,
         image: ch.image?.url || undefined,
         color: 'slate',
         characterId: ch.id,
       },
-    }));
-  }, [characters]);
+    }))
+  ), [characters, positions]);
 
   const initialEdges: Edge[] = useMemo(() => {
-    return (characterRelations || []).map((rel) => ({
-      id: rel.id,
-      source: rel.sourceId,
-      target: rel.targetId,
-      animated: rel.type === 'romance',
-      style: { stroke: RELATION_COLORS[rel.type] || '#64748b', strokeWidth: 2 },
-      label: rel.label || RELATION_LABELS[rel.type] || rel.type,
-      labelStyle: { fill: RELATION_COLORS[rel.type] || '#64748b', fontSize: 10, fontWeight: 600 },
-      markerEnd: { type: MarkerType.ArrowClosed, color: RELATION_COLORS[rel.type] || '#64748b', width: 15, height: 15 },
-      data: { relationId: rel.id },
-    }));
-  }, [characterRelations]);
+    return (characterRelations || [])
+      .filter((rel) => positions.has(rel.sourceId) && positions.has(rel.targetId))
+      .map((rel) => {
+        const handles = rel.sourceHandle && rel.targetHandle
+          ? { sourceHandle: rel.sourceHandle, targetHandle: rel.targetHandle }
+          : autoHandles(positions.get(rel.sourceId)!, positions.get(rel.targetId)!);
+        return {
+          id: rel.id,
+          source: rel.sourceId,
+          target: rel.targetId,
+          ...handles,
+          animated: rel.type === 'romance',
+          style: { stroke: RELATION_COLORS[rel.type] || '#64748b', strokeWidth: 2 },
+          label: rel.label || RELATION_LABELS[rel.type] || rel.type,
+          labelStyle: { fill: RELATION_COLORS[rel.type] || '#64748b', fontSize: 10, fontWeight: 600 },
+          markerEnd: { type: MarkerType.ArrowClosed, color: RELATION_COLORS[rel.type] || '#64748b', width: 15, height: 15 },
+          data: { relationId: rel.id },
+        };
+      });
+  }, [characterRelations, positions]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
-
-  useEffect(() => {
-    if (!initializedRef.current) {
-      setNodes(initialNodes);
-      setEdges(initialEdges);
-      initializedRef.current = true;
-    }
-  }, [initialNodes, initialEdges, setNodes, setEdges]);
 
   useEffect(() => {
     setNodes(initialNodes);
     setEdges(initialEdges);
   }, [initialNodes, initialEdges, setNodes, setEdges]);
 
+  const handleNodeDragStop = useCallback((_: React.MouseEvent, _node: Node, dragged: Node[]) => {
+    dragged.forEach((n) => updateCharacter(n.id, { graphPosition: { x: n.position.x, y: n.position.y } }));
+  }, [updateCharacter]);
+
+  const handleConnect = useCallback((conn: Connection) => {
+    if (!conn.source || !conn.target || conn.source === conn.target) return;
+    setEditingRelation(null);
+    setPendingConnection(conn);
+    setModalKey((k) => k + 1);
+    setShowRelationModal(true);
+  }, []);
+
+  const handleEdgesDelete = useCallback((deleted: Edge[]) => {
+    deleted.forEach((e) => removeRelation(e.id));
+  }, [removeRelation]);
+
   const handleEdgeClick = useCallback((_: React.MouseEvent, edge: Edge) => {
     const rel = (characterRelations || []).find((r) => r.id === edge.id);
     if (rel) {
       setEditingRelation(rel);
+      setPendingConnection(null);
+      setModalKey((k) => k + 1);
       setShowRelationModal(true);
     }
   }, [characterRelations]);
 
   const handleSaveRelation = useCallback((data: { sourceId: string; targetId: string; type: ICharacterRelation['type']; label?: string; description?: string }) => {
     if (editingRelation) {
-      updateRelation(editingRelation.id, data);
+      // Si cambian los personajes, los polos guardados dejan de ser válidos: se recalculan.
+      const sameNodes = data.sourceId === editingRelation.sourceId && data.targetId === editingRelation.targetId;
+      updateRelation(editingRelation.id, sameNodes
+        ? data
+        : { ...data, sourceHandle: undefined, targetHandle: undefined });
     } else {
+      const handles = pendingConnection
+        && pendingConnection.source === data.sourceId
+        && pendingConnection.target === data.targetId
+        && pendingConnection.sourceHandle
+        && pendingConnection.targetHandle
+        ? { sourceHandle: pendingConnection.sourceHandle, targetHandle: pendingConnection.targetHandle }
+        : {};
       addRelation({
         id: `rel_${Date.now()}`,
         ...data,
+        ...handles,
       });
     }
-  }, [editingRelation, addRelation, updateRelation]);
+  }, [editingRelation, pendingConnection, addRelation, updateRelation]);
 
   const handleDeleteRelation = useCallback((relationId: string) => {
     removeRelation(relationId);
@@ -106,6 +166,8 @@ const CharacterGraphView: React.FC = () => {
 
   const handleNewRelation = useCallback(() => {
     setEditingRelation(null);
+    setPendingConnection(null);
+    setModalKey((k) => k + 1);
     setShowRelationModal(true);
   }, []);
 
@@ -126,6 +188,10 @@ const CharacterGraphView: React.FC = () => {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onEdgeClick={handleEdgeClick}
+            onConnect={handleConnect}
+            onNodeDragStop={handleNodeDragStop}
+            onEdgesDelete={handleEdgesDelete}
+            connectionMode={ConnectionMode.Loose}
             fitView
             minZoom={0.3}
             maxZoom={2}
@@ -159,9 +225,12 @@ const CharacterGraphView: React.FC = () => {
       )}
 
       <RelationEditModal
+        key={modalKey}
         isOpen={showRelationModal}
         characters={characters}
         editingRelation={editingRelation}
+        defaultSourceId={pendingConnection?.source ?? undefined}
+        defaultTargetId={pendingConnection?.target ?? undefined}
         onSave={handleSaveRelation}
         onDelete={handleDeleteRelation}
         onClose={() => setShowRelationModal(false)}

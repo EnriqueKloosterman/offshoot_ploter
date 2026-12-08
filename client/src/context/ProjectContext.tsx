@@ -283,6 +283,9 @@ export const ProjectProvider: React.FC<{ children: ReactNode; projectId: string 
       return {
         ...prev,
         characters: prev.characters.filter((char) => char.id !== charId),
+        characterRelations: (prev.characterRelations || []).filter(
+          (r) => r.sourceId !== charId && r.targetId !== charId
+        ),
         canvas: { ...prev.canvas, nodes: updatedNodes }
       };
     });

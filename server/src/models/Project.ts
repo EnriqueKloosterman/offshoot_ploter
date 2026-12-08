@@ -9,12 +9,15 @@ export interface ICharacter {
   psychology?: string;
   backstory?: string;
   stats?: string;
+  graphPosition?: { x: number; y: number };
 }
 
 export interface ICharacterRelation {
   id: string;
   sourceId: string;
   targetId: string;
+  sourceHandle?: string;
+  targetHandle?: string;
   type: 'familia' | 'romance' | 'enemistad' | 'aliado' | 'mentor';
   label?: string;
   description?: string;
@@ -103,13 +106,19 @@ const CharacterSchema = new Schema<ICharacter>({
   appearance: { type: String },
   psychology: { type: String },
   backstory: { type: String },
-  stats: { type: String }
+  stats: { type: String },
+  graphPosition: {
+    x: Number,
+    y: Number
+  }
 }, { _id: false });
 
 const CharacterRelationSchema = new Schema<ICharacterRelation>({
   id: { type: String, required: true },
   sourceId: { type: String, required: true },
   targetId: { type: String, required: true },
+  sourceHandle: { type: String },
+  targetHandle: { type: String },
   type: { type: String, enum: ['familia', 'romance', 'enemistad', 'aliado', 'mentor'] },
   label: { type: String },
   description: { type: String }
