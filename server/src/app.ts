@@ -28,7 +28,11 @@ if (missing.length > 0) {
   process.exit(1);
 }
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'plotweaver-dev-secret-key-change-in-production') {
-  console.warn('⚠️  JWT_SECRET no configurado — usando valor por defecto (inseguro en producción)');
+  if (process.env.NODE_ENV === 'production') {
+    console.error('❌ JWT_SECRET no configurado o usa el valor por defecto. Defina un secreto seguro en producción.');
+    process.exit(1);
+  }
+  console.warn('⚠️  JWT_SECRET no configurado — usando valor por defecto (solo desarrollo)');
 }
 
 const app = express();

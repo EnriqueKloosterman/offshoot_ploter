@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('jsonwebtoken', () => ({
   default: {
@@ -7,7 +7,7 @@ vi.mock('jsonwebtoken', () => ({
   },
 }));
 
-import { authMiddleware, generateToken } from '../src/middleware/auth.js';
+import { authMiddleware, generateToken, getJwtSecret } from '../src/middleware/auth.js';
 import jwt from 'jsonwebtoken';
 
 function mockReq(overrides: Record<string, unknown> = {}) {
@@ -95,5 +95,49 @@ describe('authMiddleware', () => {
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({ status: 'error', message: 'Token invalido o expirado' });
     expect(next).not.toHaveBeenCalled();
+  });
+});
+
+describe('getJwtSecret', () => {
+  const originalSecret = process.env.JWT_SECRET;
+  const originalEnv = process.env.NODE_ENV;
+  const restore = () => {
+    if (originalSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = originalSecret;
+    process.env.NODE_ENV = originalEnv;
+  };
+
+  beforeEach(restore);
+  afterEach(restore);
+
+  it('lee JWT_SECRET en cada llamada (no al importar el módulo)', () => {
+    process.env.JWT_SECRET = 'secret-a';
+    expect(getJwtSecret()).toBe('secret-a');
+    process.env.JWT_SECRET = 'secret-b';
+    expect(getJwtSecret()).toBe('secret-b');
+  });
+
+  it('usa un valor por defecto en desarrollo si no hay secreto', () => {
+    delete process.env.JWT_SECRET;
+    process.env.NODE_ENV = 'development';
+    expect(getJwtSecret()).toEqual(expect.any(String));
+  });
+
+  it('lanza error en producción si falta el secreto', () => {
+    delete process.env.JWT_SECRET;
+    process.env.NODE_ENV = 'production';
+    expect(() => getJwtSecret()).toThrow(/JWT_SECRET/);
+  });
+
+  it('lanza error en producción si se usa el valor por defecto', () => {
+    process.env.JWT_SECRET = 'plotweaver-dev-secret-key-change-in-production';
+    process.env.NODE_ENV = 'production';
+    expect(() => getJwtSecret()).toThrow(/JWT_SECRET/);
+  });
+
+  it('acepta un secreto propio en producción', () => {
+    process.env.JWT_SECRET = 'un-secreto-seguro';
+    process.env.NODE_ENV = 'production';
+    expect(getJwtSecret()).toBe('un-secreto-seguro');
   });
 });

@@ -152,6 +152,30 @@ describe('forgotPassword', () => {
     }));
   });
 
+  it('no expone resetLink en producción', async () => {
+    const originalEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      const saveMock = vi.fn().mockResolvedValue(undefined);
+      vi.mocked(User.findOne).mockResolvedValue({ ...mockUser, save: saveMock } as any);
+      const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+      const req = mockReq({ body: { email: 'test@test.com' } });
+      const res = mockRes();
+      await forgotPassword(req, res);
+
+      expect(saveMock).toHaveBeenCalled();
+      const payload = res.json.mock.calls[0][0];
+      expect(payload.status).toBe('success');
+      expect(payload).not.toHaveProperty('resetLink');
+      expect(JSON.stringify(payload)).not.toContain('/reset-password/');
+      expect(logSpy).not.toHaveBeenCalled();
+      logSpy.mockRestore();
+    } finally {
+      process.env.NODE_ENV = originalEnv;
+    }
+  });
+
   it('returns 400 when email missing', async () => {
     const req = mockReq({ body: {} });
     const res = mockRes();

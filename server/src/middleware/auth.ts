@@ -1,7 +1,18 @@
 import type { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'plotweaver-dev-secret-key-change-in-production';
+const DEV_JWT_SECRET = 'plotweaver-dev-secret-key-change-in-production';
+
+// Lectura diferida: dotenv.config() corre después de las importaciones ESM,
+// así que process.env.JWT_SECRET no está disponible al cargar este módulo.
+export const getJwtSecret = (): string => {
+  const secret = process.env.JWT_SECRET;
+  if (secret && secret !== DEV_JWT_SECRET) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET debe configurarse con un valor seguro en producción');
+  }
+  return DEV_JWT_SECRET;
+};
 
 export interface JwtPayload {
   userId: string;
@@ -25,7 +36,7 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
+    const decoded = jwt.verify(token, getJwtSecret()) as JwtPayload;
     req.user = decoded;
     next();
   } catch {
@@ -34,5 +45,5 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
 };
 
 export const generateToken = (payload: JwtPayload): string => {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
 };

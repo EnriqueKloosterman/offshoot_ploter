@@ -124,12 +124,20 @@ export const forgotPassword = async (req: AuthRequest, res: Response) => {
     user.resetPasswordExpires = new Date(Date.now() + 3600000); // 1 hour
     await user.save();
 
-    const resetLink = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password/${token}`;
-    console.log('--- PASSWORD RESET LINK ---');
-    console.log(resetLink);
-    console.log('---------------------------');
+    const message = 'Si el email existe, recibiras un enlace de recuperacion';
 
-    res.json({ status: 'success', message: 'Si el email existe, recibiras un enlace de recuperacion', resetLink });
+    // Sin servicio de email: el enlace solo se expone en desarrollo.
+    // En producción devolverlo permitiría tomar el control de cualquier cuenta.
+    if (process.env.NODE_ENV === 'production') {
+      return res.json({ status: 'success', message });
+    }
+
+    const resetLink = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password/${token}`;
+    console.log('--- PASSWORD RESET LINK (dev) ---');
+    console.log(resetLink);
+    console.log('---------------------------------');
+
+    res.json({ status: 'success', message, resetLink });
   } catch (error) {
     console.error('Error in forgotPassword:', error);
     res.status(500).json({ status: 'error', message: 'Error al procesar la solicitud' });
