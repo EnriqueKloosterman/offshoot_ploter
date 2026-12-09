@@ -4,8 +4,8 @@ Origen: revisión de código del 2026-12-08. Los puntos 1 a 3 de seguridad (`res
 
 ## Seguridad
 - [x] **Subida de SVG sin sanitizar.** Hecho: SVG prohibido, verificación de firma de imagen (`verifyImageContent`) y SVG antiguos servidos sin scripts. Pendiente de commit.
-- [ ] **Auth sin validación Zod ni rate limit propio.** Aplicar a `register`, `login`, `forgot-password` y `reset-password`, con un límite más estricto para login. Exigir un mínimo de contraseña también en `register`.
-- [ ] **Token de reset guardado en claro.** Guardar su hash en la base de datos.
+- [x] **Auth sin validación Zod ni rate limit propio.** Hecho: esquemas Zod en las 4 rutas, límites en `middleware/rateLimiters.ts` (login 10 fallos/15 min, register 10/h, reset 5/h) y mínimo de 6 en `register`. Pendiente de commit. Enunciado original: Aplicar a `register`, `login`, `forgot-password` y `reset-password`, con un límite más estricto para login. Exigir un mínimo de contraseña también en `register`.
+- [x] **Token de reset guardado en claro.** Hecho: se guarda el SHA-256; los enlaces emitidos antes del cambio dejan de valer. Pendiente de commit.
 - [ ] **Token JWT en `localStorage`.** Valorar cookie httpOnly (opcional, más esfuerzo).
 
 ## Robustez

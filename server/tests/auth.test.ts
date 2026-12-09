@@ -27,6 +27,7 @@ vi.mock('../src/middleware/auth.js', () => ({
 
 import User from '../src/models/User.js';
 import bcrypt from 'bcryptjs';
+import { createHash } from 'crypto';
 import { register, login, forgotPassword, resetPassword, me } from '../src/controllers/authController.js';
 
 function mockReq(overrides: Record<string, unknown> = {}) {
@@ -133,6 +134,15 @@ describe('login', () => {
   });
 });
 
+describe('register - contraseña corta', () => {
+  it('returns 400 when password < 6 chars', async () => {
+    const res = mockRes();
+    await register(mockReq({ body: { email: 'a@b.com', password: '12345', name: 'A' } }), res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(User.create).not.toHaveBeenCalled();
+  });
+});
+
 describe('forgotPassword', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
@@ -150,6 +160,19 @@ describe('forgotPassword', () => {
       message: expect.any(String),
       resetLink: expect.stringContaining('/reset-password/'),
     }));
+  });
+
+  it('guarda solo el hash SHA-256 del token, no el token en claro', async () => {
+    const user: any = { ...mockUser, save: vi.fn().mockResolvedValue(undefined) };
+    vi.mocked(User.findOne).mockResolvedValue(user);
+
+    const res = mockRes();
+    await forgotPassword(mockReq({ body: { email: 'test@test.com' } }), res);
+
+    const raw = res.json.mock.calls[0][0].resetLink.split('/reset-password/')[1] as string;
+    expect(raw).toMatch(/^[a-f0-9]{64}$/);
+    expect(user.resetPasswordToken).not.toBe(raw);
+    expect(user.resetPasswordToken).toBe(createHash('sha256').update(raw).digest('hex'));
   });
 
   it('no expone resetLink en producción', async () => {
@@ -221,6 +244,14 @@ describe('resetPassword', () => {
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
       status: 'success',
       message: 'Contrasena actualizada correctamente',
+    }));
+  });
+
+  it('busca al usuario por el hash del token recibido', async () => {
+    vi.mocked(User.findOne).mockResolvedValue({ ...mockUser, save: vi.fn() } as any);
+    await resetPassword(mockReq({ params: { token: 'abc' }, body: { password: 'newpass123' } }), mockRes());
+    expect(User.findOne).toHaveBeenCalledWith(expect.objectContaining({
+      resetPasswordToken: createHash('sha256').update('abc').digest('hex'),
     }));
   });
 

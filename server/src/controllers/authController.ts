@@ -5,12 +5,18 @@ import User from '../models/User.js';
 import { generateToken } from '../middleware/auth.js';
 import type { AuthRequest } from '../middleware/auth.js';
 
+const hashResetToken = (token: string): string =>
+  crypto.createHash('sha256').update(token).digest('hex');
+
 export const register = async (req: AuthRequest, res: Response) => {
   try {
     const { email, password, name } = req.body as { email?: string; password?: string; name?: string };
 
     if (!email || !password || !name) {
       return res.status(400).json({ status: 'error', message: 'Email, password y nombre son requeridos' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ status: 'error', message: 'La contrasena debe tener al menos 6 caracteres' });
     }
 
     const normalizedEmail = email.toLowerCase().trim();
@@ -120,7 +126,7 @@ export const forgotPassword = async (req: AuthRequest, res: Response) => {
     }
 
     const token = crypto.randomBytes(32).toString('hex');
-    user.resetPasswordToken = token;
+    user.resetPasswordToken = hashResetToken(token); // en BD solo el hash; el token en claro va en el enlace
     user.resetPasswordExpires = new Date(Date.now() + 3600000); // 1 hour
     await user.save();
 
@@ -154,7 +160,7 @@ export const resetPassword = async (req: AuthRequest, res: Response) => {
     }
 
     const user = await User.findOne({
-      resetPasswordToken: token,
+      resetPasswordToken: hashResetToken(token),
       resetPasswordExpires: { $gt: new Date() },
     });
 

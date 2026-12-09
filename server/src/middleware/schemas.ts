@@ -78,3 +78,30 @@ export const createSnapshotSchema = z.object({
 export const projectIdParamSchema = z.object({
   projectId: z.string().min(1),
 });
+
+const emailField = z.string().trim().toLowerCase().email().max(254);
+const newPasswordField = z.string().min(6, 'La contrasena debe tener al menos 6 caracteres').max(200);
+
+export const registerSchema = z.object({
+  email: emailField,
+  password: newPasswordField,
+  name: z.string().trim().min(1).max(100),
+});
+
+// En login no se exige el mínimo: cuentas existentes pueden tener contraseñas anteriores a la regla.
+export const loginSchema = z.object({
+  email: emailField,
+  password: z.string().min(1).max(200),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: emailField,
+});
+
+export const resetPasswordSchema = z.object({
+  password: newPasswordField,
+});
+
+export const resetTokenParamSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/i),
+});
