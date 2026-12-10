@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, LEGACY_TOKEN_KEY } from '../lib/api';
 
 interface User {
   _id: string;
@@ -13,53 +13,46 @@ interface User {
 
 interface AuthContextType {
   user: User | null;
-  token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const TOKEN_KEY = 'plotweaver_token';
-
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [isLoading, setIsLoading] = useState(true);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
-    setToken(null);
+  const logout = useCallback(async () => {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Sin red: igualmente se descarta el estado local.
+    }
     setUser(null);
   }, []);
 
   useEffect(() => {
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
+    // Limpia el token que versiones anteriores guardaban en localStorage.
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
 
     const fetchUser = async () => {
       try {
         const res = await apiFetch('/api/auth/me');
         const json = await res.json();
-        if (res.ok && json.status === 'success') {
-          setUser(json.data);
-        } else {
-          logout();
-        }
+        setUser(res.ok && json.status === 'success' ? json.data : null);
       } catch {
-        logout();
+        setUser(null);
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchUser();
-  }, [token, logout]);
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await apiFetch('/api/auth/login', {
@@ -71,8 +64,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!res.ok || json.status !== 'success') {
       throw new Error(json.message || 'Error al iniciar sesion');
     }
-    localStorage.setItem(TOKEN_KEY, json.data.token);
-    setToken(json.data.token);
     setUser(json.data.user);
   }, []);
 
@@ -86,13 +77,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!res.ok || json.status !== 'success') {
       throw new Error(json.message || 'Error al registrarse');
     }
-    localStorage.setItem(TOKEN_KEY, json.data.token);
-    setToken(json.data.token);
     setUser(json.data.user);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, token, isAuthenticated: !!user, isLoading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

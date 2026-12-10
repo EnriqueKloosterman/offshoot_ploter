@@ -25,42 +25,30 @@ describe('apiFetch', () => {
     expect(init?.method).toBeUndefined();
   });
 
-  it('attaches Bearer token from getToken', async () => {
+  it('envía siempre las cookies (credentials: include) y no añade Authorization', async () => {
     const mockFetch = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
-    setApiAdapters({ fetch: mockFetch, getToken: () => 'test-token-123' });
+    setApiAdapters({ fetch: mockFetch });
 
     await apiFetch('/api/projects');
 
     const [, init] = mockFetch.mock.calls[0];
-    expect(init?.headers).toMatchObject({ Authorization: 'Bearer test-token-123' });
+    expect(init?.credentials).toBe('include');
+    expect((init?.headers as Record<string, string>)?.Authorization).toBeUndefined();
   });
 
-  it('does not attach token when getToken returns null', async () => {
-    const mockFetch = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
-    setApiAdapters({ fetch: mockFetch, getToken: () => null });
-
-    await apiFetch('/api/projects');
-
-    const [, init] = mockFetch.mock.calls[0];
-    const headers = init?.headers as Record<string, string>;
-    expect(headers?.Authorization).toBeUndefined();
-  });
-
-  it('removes token and redirects on 401', async () => {
-    const setToken = vi.fn();
+  it('redirige a /login en 401 de una ruta protegida', async () => {
     const redirect = vi.fn();
     const mockFetch = vi.fn().mockResolvedValue(new Response('unauthorized', { status: 401 }));
-    setApiAdapters({ fetch: mockFetch, getToken: () => 'token', setToken, redirect });
+    setApiAdapters({ fetch: mockFetch, redirect });
 
     await apiFetch('/api/projects');
 
-    expect(setToken).toHaveBeenCalledWith(null);
     expect(redirect).toHaveBeenCalledWith('/login');
   });
 
   it('preserves custom headers from init', async () => {
     const mockFetch = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
-    setApiAdapters({ fetch: mockFetch, getToken: () => 'tok' });
+    setApiAdapters({ fetch: mockFetch });
 
     await apiFetch('/api/projects', {
       method: 'POST',
@@ -72,17 +60,17 @@ describe('apiFetch', () => {
     expect(init?.method).toBe('POST');
     expect(init?.headers).toMatchObject({
       'Content-Type': 'application/json',
-      Authorization: 'Bearer tok',
     });
     expect(init?.body).toBe(JSON.stringify({ key: 'val' }));
   });
 
-  it('does not redirect on 401 when no token', async () => {
+  it('no redirige en 401 de rutas de auth (login con credenciales erróneas, /me sin sesión)', async () => {
     const redirect = vi.fn();
-    const mockFetch = vi.fn().mockResolvedValue(new Response('unauthorized', { status: 401 }));
-    setApiAdapters({ fetch: mockFetch, getToken: () => null, redirect });
+    const mockFetch = vi.fn().mockImplementation(() => Promise.resolve(new Response('unauthorized', { status: 401 })));
+    setApiAdapters({ fetch: mockFetch, redirect });
 
-    await apiFetch('/api/projects');
+    await apiFetch('/api/auth/login', { method: 'POST' });
+    await apiFetch('/api/auth/me');
 
     expect(redirect).not.toHaveBeenCalled();
   });

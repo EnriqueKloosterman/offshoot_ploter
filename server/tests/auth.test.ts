@@ -18,17 +18,21 @@ vi.mock('bcryptjs', () => ({
   default: { hash: vi.fn(), compare: vi.fn() },
 }));
 
-const { mockGenerateToken } = vi.hoisted(() => ({
+const { mockGenerateToken, mockSetAuthCookie, mockClearAuthCookie } = vi.hoisted(() => ({
   mockGenerateToken: vi.fn().mockReturnValue('jwt-token'),
+  mockSetAuthCookie: vi.fn(),
+  mockClearAuthCookie: vi.fn(),
 }));
 vi.mock('../src/middleware/auth.js', () => ({
   generateToken: mockGenerateToken,
+  setAuthCookie: mockSetAuthCookie,
+  clearAuthCookie: mockClearAuthCookie,
 }));
 
 import User from '../src/models/User.js';
 import bcrypt from 'bcryptjs';
 import { createHash } from 'crypto';
-import { register, login, forgotPassword, resetPassword, me } from '../src/controllers/authController.js';
+import { register, login, forgotPassword, resetPassword, logout, me } from '../src/controllers/authController.js';
 
 function mockReq(overrides: Record<string, unknown> = {}) {
   return { body: {}, user: { userId: 'user-id-123', authorId: 'auth_1234', email: 'test@test.com' }, ...overrides } as any;
@@ -43,7 +47,7 @@ function mockRes() {
 describe('register', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('creates user and returns 201 with token', async () => {
+  it('creates user, returns 201 and sets the session cookie', async () => {
     vi.mocked(User.findOne).mockResolvedValue(null);
     vi.mocked(bcrypt.hash).mockResolvedValue('$2y$10$hashed' as never);
     vi.mocked(User.create).mockResolvedValue(mockUser as any);
@@ -54,9 +58,10 @@ describe('register', () => {
 
     expect(User.create).toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(201);
+    expect(mockSetAuthCookie).toHaveBeenCalledWith(res, 'jwt-token');
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
       status: 'success',
-      data: expect.objectContaining({ token: 'jwt-token' }),
+      data: expect.not.objectContaining({ token: expect.anything() }),
     }));
   });
 
@@ -87,7 +92,7 @@ describe('register', () => {
 describe('login', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
-  it('returns token on valid credentials', async () => {
+  it('pone la cookie de sesión y no devuelve el token en el cuerpo', async () => {
     vi.mocked(User.findOne).mockResolvedValue(mockUser as any);
     vi.mocked(bcrypt.compare).mockResolvedValue(true as never);
 
@@ -95,9 +100,10 @@ describe('login', () => {
     const res = mockRes();
     await login(req, res);
 
+    expect(mockSetAuthCookie).toHaveBeenCalledWith(res, 'jwt-token');
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
       status: 'success',
-      data: expect.objectContaining({ token: 'jwt-token' }),
+      data: expect.not.objectContaining({ token: expect.anything() }),
     }));
   });
 
@@ -314,5 +320,14 @@ describe('me', () => {
     const res = mockRes();
     await me(req, res);
     expect(res.status).toHaveBeenCalledWith(500);
+  });
+});
+
+describe('logout', () => {
+  it('borra la cookie de sesión', () => {
+    const res = mockRes();
+    logout(mockReq(), res);
+    expect(mockClearAuthCookie).toHaveBeenCalledWith(res);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ status: 'success' }));
   });
 });

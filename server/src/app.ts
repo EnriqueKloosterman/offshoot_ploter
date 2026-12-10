@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
+import { csrfOriginCheck } from './middleware/csrf.js';
 import connectDB from './config/db.js';
 import { seedDefaultUser } from './config/seed.js';
 import authRoutes from './routes/authRoutes.js';
@@ -42,7 +43,8 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
 // CORS
 const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173').split(',');
-app.use(cors({ origin: allowedOrigins }));
+app.use(cors({ origin: allowedOrigins, credentials: true }));
+app.use(csrfOriginCheck(allowedOrigins));
 
 // Rate limiting
 const limiter = rateLimit({

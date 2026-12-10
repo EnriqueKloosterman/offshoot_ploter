@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 vi.mock('../src/controllers/authController.js', () => {
   const ok = (_req: any, res: any) => res.status(200).json({ status: 'success' });
   const fail = (_req: any, res: any) => res.status(401).json({ status: 'error' });
-  return { register: ok, login: fail, forgotPassword: ok, resetPassword: ok, me: ok };
+  return { register: ok, login: fail, forgotPassword: ok, resetPassword: ok, logout: ok, me: ok };
 });
 
 import authRoutes from '../src/routes/authRoutes.js';

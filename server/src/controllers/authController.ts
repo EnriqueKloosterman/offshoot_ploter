@@ -2,7 +2,7 @@ import type { Response } from 'express';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import User from '../models/User.js';
-import { generateToken } from '../middleware/auth.js';
+import { generateToken, setAuthCookie, clearAuthCookie } from '../middleware/auth.js';
 import type { AuthRequest } from '../middleware/auth.js';
 
 const hashResetToken = (token: string): string =>
@@ -44,10 +44,10 @@ export const register = async (req: AuthRequest, res: Response) => {
       email: user.email!
     });
 
+    setAuthCookie(res, token);
     res.status(201).json({
       status: 'success',
       data: {
-        token,
         user: {
           _id: user._id,
           authorId: user.authorId,
@@ -90,10 +90,10 @@ export const login = async (req: AuthRequest, res: Response) => {
       email: user.email!
     });
 
+    setAuthCookie(res, token);
     res.json({
       status: 'success',
       data: {
-        token,
         user: {
           _id: user._id,
           authorId: user.authorId,
@@ -179,6 +179,11 @@ export const resetPassword = async (req: AuthRequest, res: Response) => {
     console.error('Error in resetPassword:', error);
     res.status(500).json({ status: 'error', message: 'Error al restablecer la contrasena' });
   }
+};
+
+export const logout = (_req: AuthRequest, res: Response) => {
+  clearAuthCookie(res);
+  res.json({ status: 'success', message: 'Sesion cerrada' });
 };
 
 export const me = async (req: AuthRequest, res: Response) => {

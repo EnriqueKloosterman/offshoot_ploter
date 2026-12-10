@@ -6,7 +6,7 @@ Origen: revisión de código del 2026-12-08. Los puntos 1 a 3 de seguridad (`res
 - [x] **Subida de SVG sin sanitizar.** Hecho: SVG prohibido, verificación de firma de imagen (`verifyImageContent`) y SVG antiguos servidos sin scripts. Pendiente de commit.
 - [x] **Auth sin validación Zod ni rate limit propio.** Hecho: esquemas Zod en las 4 rutas, límites en `middleware/rateLimiters.ts` (login 10 fallos/15 min, register 10/h, reset 5/h) y mínimo de 6 en `register`. Pendiente de commit. Enunciado original: Aplicar a `register`, `login`, `forgot-password` y `reset-password`, con un límite más estricto para login. Exigir un mínimo de contraseña también en `register`.
 - [x] **Token de reset guardado en claro.** Hecho: se guarda el SHA-256; los enlaces emitidos antes del cambio dejan de valer. Pendiente de commit.
-- [ ] **Token JWT en `localStorage`.** Valorar cookie httpOnly (opcional, más esfuerzo).
+- [x] **Token JWT en `localStorage`.** Hecho: cookie httpOnly `plotweaver_token` (SameSite=Lax, `secure` en producción), `POST /api/auth/logout`, comprobación de `Origin` contra CSRF (`middleware/csrf.ts`) y cliente con `credentials: 'include'`. Sin `cookie-parser`. Si cliente y API acaban en sitios distintos en producción habrá que usar `SameSite=None; Secure`. Pendiente de commit.
 
 ## Robustez
 - [ ] **IDs frágiles.** Cambiar `proj_${Date.now()}` y `auth_${Date.now()}_${Math.random()}` por `crypto.randomUUID()`.

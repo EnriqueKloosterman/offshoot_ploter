@@ -7,7 +7,7 @@ vi.mock('jsonwebtoken', () => ({
   },
 }));
 
-import { authMiddleware, generateToken, getJwtSecret } from '../src/middleware/auth.js';
+import { authMiddleware, generateToken, getJwtSecret, readCookie, setAuthCookie, clearAuthCookie, AUTH_COOKIE } from '../src/middleware/auth.js';
 import jwt from 'jsonwebtoken';
 
 function mockReq(overrides: Record<string, unknown> = {}) {
@@ -139,5 +139,49 @@ describe('getJwtSecret', () => {
     process.env.JWT_SECRET = 'un-secreto-seguro';
     process.env.NODE_ENV = 'production';
     expect(getJwtSecret()).toBe('un-secreto-seguro');
+  });
+});
+
+describe('sesión por cookie', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
+
+  it('readCookie extrae y decodifica el valor', () => {
+    expect(readCookie('a=1; plotweaver_token=abc%2Edef; b=2', AUTH_COOKIE)).toBe('abc.def');
+    expect(readCookie('a=1', AUTH_COOKIE)).toBeUndefined();
+    expect(readCookie(undefined, AUTH_COOKIE)).toBeUndefined();
+  });
+
+  it('authMiddleware acepta el token de la cookie', () => {
+    const decoded = { userId: 'u1', authorId: 'a1', email: 'a@b.com' };
+    vi.mocked(jwt.verify).mockReturnValue(decoded as any);
+    const req = mockReq({ headers: { cookie: `${AUTH_COOKIE}=cookie-token` } });
+    const next = vi.fn();
+    authMiddleware(req, mockRes(), next);
+    expect(jwt.verify).toHaveBeenCalledWith('cookie-token', expect.any(String));
+    expect(req.user).toEqual(decoded);
+    expect(next).toHaveBeenCalled();
+  });
+
+  it('setAuthCookie usa httpOnly, SameSite=Lax y secure solo en producción', () => {
+    const res: any = { cookie: vi.fn(), clearCookie: vi.fn() };
+    const original = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      setAuthCookie(res, 'tok');
+      expect(res.cookie).toHaveBeenCalledWith(AUTH_COOKIE, 'tok', expect.objectContaining({
+        httpOnly: true, sameSite: 'lax', secure: true, path: '/', maxAge: 7 * 24 * 60 * 60 * 1000,
+      }));
+      process.env.NODE_ENV = 'development';
+      setAuthCookie(res, 'tok');
+      expect(res.cookie.mock.calls[1][2].secure).toBe(false);
+    } finally {
+      process.env.NODE_ENV = original;
+    }
+  });
+
+  it('clearAuthCookie borra la cookie con las mismas opciones', () => {
+    const res: any = { cookie: vi.fn(), clearCookie: vi.fn() };
+    clearAuthCookie(res);
+    expect(res.clearCookie).toHaveBeenCalledWith(AUTH_COOKIE, expect.objectContaining({ httpOnly: true, path: '/' }));
   });
 });

@@ -1,22 +1,16 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-const TOKEN_KEY = 'plotweaver_token';
+// Clave del antiguo token en localStorage; la sesión ahora va en una cookie httpOnly.
+export const LEGACY_TOKEN_KEY = 'plotweaver_token';
 
 export const apiUrl = (path: string) => `${API_BASE_URL}${path}`;
 
 export interface ApiAdapters {
   fetch: typeof globalThis.fetch;
-  getToken: () => string | null;
-  setToken: (token: string | null) => void;
   redirect: (url: string) => void;
 }
 
 const defaultAdapters: ApiAdapters = {
   fetch: globalThis.fetch.bind(globalThis),
-  getToken: () => localStorage.getItem(TOKEN_KEY),
-  setToken: (token) => {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  },
   redirect: (url) => { window.location.href = url; },
 };
 
@@ -31,7 +25,6 @@ export const resetApiAdapters = () => {
 };
 
 export const apiFetch = (path: string, init?: RequestInit) => {
-  const token = adapters.getToken();
   const headers: Record<string, string> = {};
   if (init?.headers) {
     if (Array.isArray(init.headers)) {
@@ -44,12 +37,9 @@ export const apiFetch = (path: string, init?: RequestInit) => {
       Object.assign(headers, init.headers as Record<string, string>);
     }
   }
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-  return adapters.fetch(apiUrl(path), { ...init, headers }).then((res) => {
-    if (res.status === 401 && token) {
-      adapters.setToken(null);
+  return adapters.fetch(apiUrl(path), { ...init, headers, credentials: 'include' }).then((res) => {
+    // Las rutas de auth gestionan su propio 401 (credenciales erróneas, sesión inexistente en /me).
+    if (res.status === 401 && !path.startsWith('/api/auth/')) {
       adapters.redirect('/login');
     }
     return res;

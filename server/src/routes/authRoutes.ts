@@ -1,5 +1,5 @@
 import express from 'express';
-import { register, login, forgotPassword, resetPassword, me } from '../controllers/authController.js';
+import { register, login, forgotPassword, resetPassword, logout, me } from '../controllers/authController.js';
 import { authMiddleware } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import {
@@ -23,6 +23,7 @@ router.post(
   validate(resetPasswordSchema),
   resetPassword,
 );
+router.post('/logout', logout);
 router.get('/me', authMiddleware, me);
 
 export default router;
