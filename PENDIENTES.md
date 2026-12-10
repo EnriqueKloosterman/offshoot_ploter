@@ -24,7 +24,7 @@ Origen: revisión de código del 2026-12-08. Los puntos 1 a 3 de seguridad (`res
 - [x] **Archivos compilados junto al código fuente.** Hecho: `outDir: dist` y `rootDir: src` en `server/tsconfig.json`, `dist/` ignorado y los `.d.ts.map` viejos borrados. Ya no hace falta el `Remove-Item` antes de los tests.
 - [x] **Simplificar los `if (!authReq.user)`** repetidos en los controllers. Hecho: helper `requireUser` en `server/src/middleware/requireUser.ts`, usado en project, snapshot, user, auth (`me`) y los `fetchProject` de AI y export.
 - [x] **Quitar `.agents/skills/` del repo.** Hecho: 141 archivos sacados del índice (`.agents/` y `client/.agents/`), `.agents/` en `.gitignore`. Siguen en disco; `skills-lock.json` queda versionado para reinstalarlos.
-- [ ] **Dividir archivos grandes.** `InkStudioView.tsx` (774 líneas) y `CanvasArea.tsx` (640) pueden separarse en hooks y subcomponentes.
+- [ ] **Dividir archivos grandes.** `InkStudioView.tsx`: hecho (774 → 484 líneas): hook `useInkPlayer` con tests y subcomponentes `InkPlayerPanel`, `InkNodeSidebar` e `InkDiagnosticsPanel`. Falta `CanvasArea.tsx` (640 líneas). Si se quiere seguir con Ink, lo siguiente sería extraer el editor CodeMirror y el autoguardado a un hook.
 
 ## Funcionalidades nuevas
 Ordenadas por prioridad sugerida. Antes de empezar cada una, comprobar qué cubren ya `StoryBibleView` y `StoryFlowView`.
@@ -46,7 +46,7 @@ Ordenadas por prioridad sugerida. Antes de empezar cada una, comprobar qué cubr
 - [ ] Tablero de referencias: imágenes y notas sueltas por proyecto.
 
 ## Estado del repositorio
-- Hay cambios sin commit: los tres ítems de Mantenimiento marcados como hechos arriba y este archivo.
+- Hay cambios sin commit: la división de `InkStudioView.tsx` y este archivo.
 
 ## Orden sugerido (técnico)
 1. Rate limit y validación de auth
