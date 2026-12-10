@@ -9,6 +9,11 @@ import { requireUser } from '../middleware/requireUser.js';
 const hashResetToken = (token: string): string =>
   crypto.createHash('sha256').update(token).digest('hex');
 
+// Solo en desarrollo: el cliente lo guarda en localStorage para no tener que iniciar sesión
+// cada vez. En producción la sesión viaja únicamente en la cookie httpOnly.
+const devTokenField = (token: string) =>
+  process.env.NODE_ENV === 'production' ? {} : { devToken: token };
+
 export const register = async (req: AuthRequest, res: Response) => {
   try {
     const { email, password, name } = req.body as { email?: string; password?: string; name?: string };
@@ -49,6 +54,7 @@ export const register = async (req: AuthRequest, res: Response) => {
     res.status(201).json({
       status: 'success',
       data: {
+        ...devTokenField(token),
         user: {
           _id: user._id,
           authorId: user.authorId,
@@ -95,6 +101,7 @@ export const login = async (req: AuthRequest, res: Response) => {
     res.json({
       status: 'success',
       data: {
+        ...devTokenField(token),
         user: {
           _id: user._id,
           authorId: user.authorId,

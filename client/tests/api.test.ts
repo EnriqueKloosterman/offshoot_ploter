@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { apiFetch, apiUrl, setApiAdapters, resetApiAdapters } from '../src/lib/api';
+import { apiFetch, apiUrl, persistDevToken, LEGACY_TOKEN_KEY, setApiAdapters, resetApiAdapters } from '../src/lib/api';
 
 beforeEach(() => {
   resetApiAdapters();
@@ -34,6 +34,20 @@ describe('apiFetch', () => {
     const [, init] = mockFetch.mock.calls[0];
     expect(init?.credentials).toBe('include');
     expect((init?.headers as Record<string, string>)?.Authorization).toBeUndefined();
+  });
+
+  it('en desarrollo envía el token guardado en localStorage como Bearer', async () => {
+    const mockFetch = vi.fn().mockResolvedValue(new Response('ok', { status: 200 }));
+    setApiAdapters({ fetch: mockFetch });
+    persistDevToken('abc');
+    try {
+      await apiFetch('/api/projects');
+      const [, init] = mockFetch.mock.calls[0];
+      expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer abc');
+    } finally {
+      persistDevToken(undefined);
+    }
+    expect(localStorage.getItem(LEGACY_TOKEN_KEY)).toBeNull();
   });
 
   it('redirige a /login en 401 de una ruta protegida', async () => {

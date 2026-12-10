@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { apiFetch, LEGACY_TOKEN_KEY } from '../lib/api';
+import { apiFetch, LEGACY_TOKEN_KEY, persistDevToken } from '../lib/api';
 
 interface User {
   _id: string;
@@ -32,12 +32,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } catch {
       // Sin red: igualmente se descarta el estado local.
     }
+    persistDevToken(undefined);
     setUser(null);
   }, []);
 
   useEffect(() => {
-    // Limpia el token que versiones anteriores guardaban en localStorage.
-    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    // En producción se limpia el token que versiones anteriores guardaban en localStorage.
+    if (!import.meta.env.DEV) localStorage.removeItem(LEGACY_TOKEN_KEY);
 
     const fetchUser = async () => {
       try {
@@ -64,6 +65,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!res.ok || json.status !== 'success') {
       throw new Error(json.message || 'Error al iniciar sesion');
     }
+    persistDevToken(json.data.devToken);
     setUser(json.data.user);
   }, []);
 
@@ -77,6 +79,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!res.ok || json.status !== 'success') {
       throw new Error(json.message || 'Error al registrarse');
     }
+    persistDevToken(json.data.devToken);
     setUser(json.data.user);
   }, []);
 

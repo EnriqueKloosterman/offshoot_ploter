@@ -1,6 +1,14 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-// Clave del antiguo token en localStorage; la sesión ahora va en una cookie httpOnly.
+// Clave del token en localStorage. En producción la sesión va solo en la cookie httpOnly;
+// en desarrollo (import.meta.env.DEV) se guarda además aquí para sobrevivir a reinicios.
 export const LEGACY_TOKEN_KEY = 'plotweaver_token';
+const DEV_PERSIST = import.meta.env.DEV;
+
+export const persistDevToken = (token: string | undefined) => {
+  if (!DEV_PERSIST) return;
+  if (token) localStorage.setItem(LEGACY_TOKEN_KEY, token);
+  else localStorage.removeItem(LEGACY_TOKEN_KEY);
+};
 
 export const apiUrl = (path: string) => `${API_BASE_URL}${path}`;
 
@@ -37,6 +45,8 @@ export const apiFetch = (path: string, init?: RequestInit) => {
       Object.assign(headers, init.headers as Record<string, string>);
     }
   }
+  const devToken = DEV_PERSIST ? localStorage.getItem(LEGACY_TOKEN_KEY) : null;
+  if (devToken && !headers.Authorization) headers.Authorization = `Bearer ${devToken}`;
   return adapters.fetch(apiUrl(path), { ...init, headers, credentials: 'include' }).then((res) => {
     // Las rutas de auth gestionan su propio 401 (credenciales erróneas, sesión inexistente en /me).
     if (res.status === 401 && !path.startsWith('/api/auth/')) {
