@@ -21,9 +21,9 @@ Origen: revisión de código del 2026-12-08. Los puntos 1 a 3 de seguridad (`res
 - [ ] **Desplegar con `NODE_ENV=production`.** Sin eso no se activan las protecciones de `JWT_SECRET`, seed y `resetLink`.
 
 ## Mantenimiento
-- [ ] **Archivos compilados junto al código fuente.** Los `.d.ts.map` conviven con los `.ts`. Configurar un `outDir` separado y evitar el `Remove-Item` manual antes de los tests.
-- [ ] **Simplificar los `if (!authReq.user)`** repetidos en los controllers, con un helper o un router tipado.
-- [ ] **Quitar `.agents/skills/` del repo.** Hay cientos de archivos duplicados en la raíz y en `client/`. Añadirlos al `.gitignore`.
+- [x] **Archivos compilados junto al código fuente.** Hecho: `outDir: dist` y `rootDir: src` en `server/tsconfig.json`, `dist/` ignorado y los `.d.ts.map` viejos borrados. Ya no hace falta el `Remove-Item` antes de los tests.
+- [x] **Simplificar los `if (!authReq.user)`** repetidos en los controllers. Hecho: helper `requireUser` en `server/src/middleware/requireUser.ts`, usado en project, snapshot, user, auth (`me`) y los `fetchProject` de AI y export.
+- [x] **Quitar `.agents/skills/` del repo.** Hecho: 141 archivos sacados del índice (`.agents/` y `client/.agents/`), `.agents/` en `.gitignore`. Siguen en disco; `skills-lock.json` queda versionado para reinstalarlos.
 - [ ] **Dividir archivos grandes.** `InkStudioView.tsx` (774 líneas) y `CanvasArea.tsx` (640) pueden separarse en hooks y subcomponentes.
 
 ## Funcionalidades nuevas
@@ -46,7 +46,7 @@ Ordenadas por prioridad sugerida. Antes de empezar cada una, comprobar qué cubr
 - [ ] Tablero de referencias: imágenes y notas sueltas por proyecto.
 
 ## Estado del repositorio
-- Hay cambios sin commit: arreglo del SVG en las subidas (`server/` y `client/`, con su test) y este archivo.
+- Hay cambios sin commit: los tres ítems de Mantenimiento marcados como hechos arriba y este archivo.
 
 ## Orden sugerido (técnico)
 1. Rate limit y validación de auth

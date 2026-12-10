@@ -4,3 +4,5 @@ server/uploads/
 FEATURES_PLANS.md
 ROADMAP.md
 startyourengine.bat
+# Skills de agentes instaladas (reproducibles con skills-lock.json)
+.agents/

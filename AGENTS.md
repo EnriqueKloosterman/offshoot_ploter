@@ -97,7 +97,7 @@ Immutable append-only version system. `POST /api/snapshots/:projectId` creates a
 
 - **Server tests** (`server/tests/`): 12 files, 134 tests. Covers all controllers (auth, project, snapshot, user, upload, export, AI) plus middleware (auth, validate) and utility functions (stripHtml, compileManuscript, buildProjectContext). Mongoose models, bcrypt, jsonwebtoken, OpenAI, pdfkit, docx, epub-gen are mocked.
 - **Client tests** (`client/tests/`): 4 files, 51 tests. Covers apiFetch, sanitizeHtml, exportMarkdown, lib/ink.
-- **Stale compiled .js files**: `tsc` outputs `.js` files alongside `.ts` files. When running tests, vitest may load stale `.js` instead of current `.ts`. Run `Remove-Item -Path server/src -Recurse -Filter "*.js" -Force` before testing after a `pnpm build`.
+- **Build**: `pnpm build` compila a `server/dist/` (`outDir`, ignorado por git), ya no junto a los `.ts`. Si quedara algún `.js` suelto en `server/src` de builds antiguos, bórralo antes de los tests.
 
 ## AI Config Notes
 

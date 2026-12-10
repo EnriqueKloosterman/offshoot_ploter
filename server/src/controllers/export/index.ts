@@ -1,4 +1,5 @@
 import type { AuthRequest } from '../../middleware/auth.js';
+import { requireUser } from '../../middleware/requireUser.js';
 import type { Response } from 'express';
 import Project from '../../models/Project.js';
 
@@ -21,8 +22,9 @@ export const compileManuscript = (chapters: { chapterId: string; manuscriptConte
 };
 
 export const fetchProject = async (req: AuthRequest, res: Response) => {
-  if (!req.user) { res.status(401).json({ status: 'error', message: 'No autenticado' }); return null; }
-  const project = await Project.findOne({ 'metadata.projectId': String(req.params.projectId), authorId: String(req.user.userId) });
+  const auth = requireUser(req, res);
+  if (!auth) return null;
+  const project = await Project.findOne({ 'metadata.projectId': String(req.params.projectId), authorId: String(auth.userId) });
   if (!project) { res.status(404).json({ status: 'error', message: 'Proyecto no encontrado' }); return null; }
   return project;
 };

@@ -1,13 +1,13 @@
 import type { Response } from 'express';
 import User from '../models/User.js';
 import type { AuthRequest } from '../middleware/auth.js';
+import { requireUser } from '../middleware/requireUser.js';
 
 export const getUserMe = async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.user) {
-      return res.status(401).json({ status: 'error', message: 'No autenticado' });
-    }
-    const user = await User.findById(req.user.userId);
+    const auth = requireUser(req, res);
+    if (!auth) return;
+    const user = await User.findById(auth.userId);
     if (!user) {
       return res.status(404).json({ status: 'error', message: 'Usuario no encontrado' });
     }
@@ -20,10 +20,9 @@ export const getUserMe = async (req: AuthRequest, res: Response) => {
 
 export const updateTags = async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.user) {
-      return res.status(401).json({ status: 'error', message: 'No autenticado' });
-    }
-    const user = await User.findById(req.user.userId);
+    const auth = requireUser(req, res);
+    if (!auth) return;
+    const user = await User.findById(auth.userId);
     if (!user) {
       return res.status(404).json({ status: 'error', message: 'Usuario no encontrado' });
     }

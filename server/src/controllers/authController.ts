@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import User from '../models/User.js';
 import { generateToken, setAuthCookie, clearAuthCookie } from '../middleware/auth.js';
 import type { AuthRequest } from '../middleware/auth.js';
+import { requireUser } from '../middleware/requireUser.js';
 
 const hashResetToken = (token: string): string =>
   crypto.createHash('sha256').update(token).digest('hex');
@@ -188,11 +189,10 @@ export const logout = (_req: AuthRequest, res: Response) => {
 
 export const me = async (req: AuthRequest, res: Response) => {
   try {
-    if (!req.user) {
-      return res.status(401).json({ status: 'error', message: 'No autenticado' });
-    }
+    const auth = requireUser(req, res);
+    if (!auth) return;
 
-    const user = await User.findById(req.user.userId);
+    const user = await User.findById(auth.userId);
     if (!user) {
       return res.status(404).json({ status: 'error', message: 'Usuario no encontrado' });
     }

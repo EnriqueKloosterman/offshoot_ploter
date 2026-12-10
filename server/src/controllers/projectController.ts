@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import Project from '../models/Project.js';
 import User from '../models/User.js';
 import type { AuthRequest } from '../middleware/auth.js';
+import { requireUser } from '../middleware/requireUser.js';
 
 type ProjectUpdatePayload = Record<string, unknown>;
 
@@ -42,11 +43,9 @@ const pickProjectUpdateFields = (payload: ProjectUpdatePayload) => {
 export const getProjectById = async (req: Request, res: Response) => {
   try {
     const projectId = String(req.params.projectId);
-    const authReq = req as AuthRequest;
-    if (!authReq.user) {
-      return res.status(401).json({ status: 'error', message: 'No autenticado' });
-    }
-    const project = await Project.findOne({ 'metadata.projectId': projectId, authorId: authReq.user.userId });
+    const auth = requireUser(req as AuthRequest, res);
+    if (!auth) return;
+    const project = await Project.findOne({ 'metadata.projectId': projectId, authorId: auth.userId });
 
     if (!project) {
       return res.status(404).json({ status: 'error', message: 'Project no encontrado' });
@@ -66,10 +65,8 @@ export const getProjectById = async (req: Request, res: Response) => {
 export const updateProject = async (req: Request, res: Response) => {
   try {
     const projectId = String(req.params.projectId);
-    const authReq = req as AuthRequest;
-    if (!authReq.user) {
-      return res.status(401).json({ status: 'error', message: 'No autenticado' });
-    }
+    const auth = requireUser(req as AuthRequest, res);
+    if (!auth) return;
     const updateData = pickProjectUpdateFields(req.body as ProjectUpdatePayload);
 
     if (Object.keys(updateData).length === 0) {
@@ -82,7 +79,7 @@ export const updateProject = async (req: Request, res: Response) => {
     updateData['metadata.lastModified'] = new Date();
 
     const project = await Project.findOneAndUpdate(
-      { 'metadata.projectId': projectId, authorId: authReq.user.userId },
+      { 'metadata.projectId': projectId, authorId: auth.userId },
       { $set: updateData },
       { new: true, runValidators: true }
     );
@@ -105,11 +102,9 @@ export const updateProject = async (req: Request, res: Response) => {
 export const deleteProject = async (req: Request, res: Response) => {
   try {
     const projectId = String(req.params.projectId);
-    const authReq = req as AuthRequest;
-    if (!authReq.user) {
-      return res.status(401).json({ status: 'error', message: 'No autenticado' });
-    }
-    const project = await Project.findOneAndDelete({ 'metadata.projectId': projectId, authorId: authReq.user.userId });
+    const auth = requireUser(req as AuthRequest, res);
+    if (!auth) return;
+    const project = await Project.findOneAndDelete({ 'metadata.projectId': projectId, authorId: auth.userId });
 
     if (!project) {
       return res.status(404).json({ status: 'error', message: 'Project no encontrado' });
@@ -128,12 +123,10 @@ export const deleteProject = async (req: Request, res: Response) => {
 // GET /api/projects
 export const getAllProjects = async (req: Request, res: Response) => {
   try {
-    const authReq = req as AuthRequest;
-    if (!authReq.user) {
-      return res.status(401).json({ status: 'error', message: 'No autenticado' });
-    }
+    const auth = requireUser(req as AuthRequest, res);
+    if (!auth) return;
     const projects = await Project.find(
-      { authorId: authReq.user.userId },
+      { authorId: auth.userId },
       'metadata.projectId metadata.title metadata.lastModified metadata.createdAt'
     ).sort({ 'metadata.lastModified': -1 });
 
@@ -150,13 +143,11 @@ export const getAllProjects = async (req: Request, res: Response) => {
 // POST /api/projects
 export const createProject = async (req: Request, res: Response) => {
   try {
-    const authReq = req as AuthRequest;
-    if (!authReq.user) {
-      return res.status(401).json({ status: 'error', message: 'No autenticado' });
-    }
+    const auth = requireUser(req as AuthRequest, res);
+    if (!auth) return;
     const { title } = req.body as { title?: string };
 
-    const user = await User.findById(authReq.user.userId);
+    const user = await User.findById(auth.userId);
     if (!user) {
       return res.status(404).json({ status: 'error', message: 'Usuario no encontrado' });
     }
